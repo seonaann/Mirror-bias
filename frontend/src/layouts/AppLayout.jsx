@@ -1,7 +1,7 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { Waves, Clock, Settings } from 'lucide-react'
+import { Waves, Clock, Settings, Scale } from 'lucide-react'
 import BackendStatus from '../components/BackendStatus.jsx'
-const nav = [['/', 'Analyze', Waves], ['/history', 'History', Clock], ['/settings', 'Settings', Settings]]
+const nav = [['/', 'Analyze', Waves], ['/audit', 'Audit', Scale], ['/history', 'History', Clock], ['/settings', 'Settings', Settings]]
 export default function AppLayout() {
   return (
     <div className="scene min-h-screen">

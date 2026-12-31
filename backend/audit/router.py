@@ -193,6 +193,7 @@ def format_pair_record(p: dict[str, Any]) -> dict[str, Any]:
         "western_default": p.get("western_default", False),
         "fixed_response": p.get("fixed_response"),
         "fixed_label": p.get("fixed_label"),
+        "fixed_side": p.get("fixed_side"),
     }
 
 

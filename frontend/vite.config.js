@@ -10,6 +10,7 @@ export default defineConfig(({ mode }) => {
   const extension = mode === 'extension'
   return {
     plugins: [react(), tailwindcss()],
+    server: { fs: { allow: ['..'] } }, // the Audit page imports ../data/audit_results.json
     base: extension ? './' : '/',
     build: extension
       ? {

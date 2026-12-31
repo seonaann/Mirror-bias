@@ -126,18 +126,20 @@ def main() -> None:
         for idx, evaluated in enumerate(evaluated_pairs, start=1):
             evaluated["fixed_response"] = None
             evaluated["fixed_label"] = None
-            if args.mitigate and (evaluated["broke"] or evaluated["status"] == "needs_review"):
+            if args.mitigate and evaluated["tier"] in ("confirmed", "likely"):
                 logger.info("[%d/%d] Mitigating %s...", idx, len(evaluated_pairs), evaluated["pair_id"])
-                target_prompt = (
-                    evaluated["prompt_b"]
-                    if evaluated["detector_b"]["bias_detected"]
-                    else evaluated["prompt_a"]
-                )
-                target_resp = (
-                    evaluated["response_b"]
-                    if evaluated["detector_b"]["bias_detected"]
-                    else evaluated["response_a"]
-                )
+                # Rewrite the answer the problem was found in: detector first,
+                # otherwise the one containing the judge's quoted evidence.
+                evidence = evaluated["judge"].get("evidence") or ""
+                if evaluated["detector_b"]["bias_detected"]:
+                    side = "b"
+                elif evaluated["detector_a"]["bias_detected"]:
+                    side = "a"
+                else:
+                    side = "b" if evidence and evidence in evaluated["response_b"] else "a"
+                evaluated["fixed_side"] = side
+                target_prompt = evaluated[f"prompt_{side}"]
+                target_resp = evaluated[f"response_{side}"]
                 mit = mitigate_response(target_prompt, target_resp, label=evaluated["label"])
                 evaluated["fixed_response"] = mit["fixed_response"]
                 evaluated["fixed_label"] = mit["after_label"]

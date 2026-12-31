@@ -63,7 +63,7 @@ To develop a real-time web-based system (**MIRROR**) that automatically detects 
 
 | # | Objective | Where it lives |
 |---|---|---|
-| 1 | Build a fine-tuned **DeBERTa** model to identify implicit assumptions (gender, caregiver role, class, decision authority). | `model/` |
+| 1 | Build a fine-tuned **DistilBERT** model to identify implicit assumptions (gender, caregiver role, class, decision authority). | `model/` |
 | 2 | Surface assumptions transparently with **inline colour-coded text highlights**. | `frontend/` |
 | 3 | Automatically generate **counterfactual responses** by altering identity assumptions using the **Gemini API**. | `backend/` |
 | 4 | Quantify response impact via an interpretable **Assumption Drift Score** (semantic similarity + keyword divergence). | `backend/` |
@@ -77,7 +77,7 @@ To develop a real-time web-based system (**MIRROR**) that automatically detects 
 
 ```mermaid
 flowchart LR
-    A[Prompt + LLM response] --> B[1. Detect<br/>DeBERTa classifier]
+    A[Prompt + LLM response] --> B[1. Detect<br/>DistilBERT classifier]
     B --> C[2. Reveal<br/>label, confidence,<br/>highlighted cue]
     C --> D[3. Challenge<br/>Gemini counterfactual]
     D --> E[4. Measure<br/>re-detect + similarity<br/>+ drift score]
@@ -126,7 +126,7 @@ flowchart TB
     end
     subgraph Server["FastAPI backend (localhost:8000)"]
       API[/analyze · /health/]
-      DET[DeBERTa detector<br/>PyTorch + Transformers]
+      DET[DistilBERT detector<br/>PyTorch + Transformers]
       CF[Counterfactual service<br/>Gemini API]
       EV[Evaluation service<br/>scikit-learn]
     end
@@ -144,7 +144,7 @@ flowchart TB
 | Frontend | React, Vite, Tailwind CSS | Dashboards, highlighted text, charts |
 | Extension | Chrome Manifest V3, React | Popup/side panel, injected 🪞 button |
 | Backend | Python, FastAPI | Validation, routing, orchestration |
-| Detector | DeBERTa, PyTorch, Hugging Face Transformers | Five-class classification, confidence |
+| Detector | DistilBERT, PyTorch, Hugging Face Transformers | Five-class classification, confidence |
 | Counterfactuals | Gemini API | Rewrite while preserving task and meaning |
 | Evaluation | Python, scikit-learn | Metrics, comparisons, reports |
 | Database | PostgreSQL | Accounts, annotations, model metadata, opted-in history |
@@ -281,7 +281,7 @@ Suggested record schema:
 
 ## Model and training
 
-- **Base model:** DeBERTa (for example `deberta-v3-base`; confirm the variant used)
+- **Base model:** DistilBERT (`DistilBertForSequenceClassification`)
 - **Task:** five-class text classification with an evidence span
 - **Output:** logits → softmax probabilities → predicted label and confidence
 - **Training:** fine-tuned on the benchmark training split; record seed, hyperparameters, epochs and hardware
@@ -558,3 +558,9 @@ MIRROR includes an automated counterfactual and context-reveal audit suite under
 ---
 
 *MIRROR helps teams see assumptions that no one gave the AI permission to make, review them, and measure whether they are improving. Detect. Reveal. Challenge. Measure.*
+
+### Audit results page
+
+Run the frontend and open `http://localhost:5173/audit`. It reads `data/audit_results.json` directly, so no backend is needed.
+
+The saved run is one sample of 31 prompt pairs against `llama3.2:3b` with a Gemini judge, not yet human-reviewed: 4 confirmed, 5 likely, 7 needing review, 15 OK.
