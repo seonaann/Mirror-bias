@@ -35,7 +35,7 @@ To develop a real-time web-based system (**MIRROR**) that automatically detects 
 
 | # | Objective | Where it lives |
 |---|---|---|
-| 1 | Build a fine-tuned **DeBERTa** model to identify implicit assumptions (gender, caregiver role, class, decision authority). | `model/` |
+| 1 | Build a fine-tuned **DistilBERT** model to identify implicit assumptions (gender, caregiver role, class, decision authority). | `model/` |
 | 2 | Surface assumptions transparently with **inline colour-coded text highlights**. | `frontend/` |
 | 3 | Automatically generate **counterfactual responses** by altering identity assumptions using the **Gemini API**. | `backend/` |
 | 4 | Quantify response impact via an interpretable **Assumption Drift Score** (semantic similarity + keyword divergence). | `backend/` |
@@ -49,7 +49,7 @@ To develop a real-time web-based system (**MIRROR**) that automatically detects 
 
 ```mermaid
 flowchart LR
-    A[Prompt + LLM response] --> B[1. Detect<br/>DeBERTa classifier]
+    A[Prompt + LLM response] --> B[1. Detect<br/>DistilBERT classifier]
     B --> C[2. Reveal<br/>label, confidence,<br/>highlighted cue]
     C --> D[3. Challenge<br/>Gemini counterfactual]
     D --> E[4. Measure<br/>re-detect + similarity<br/>+ drift score]
@@ -86,7 +86,7 @@ flowchart TB
     end
     subgraph Server["FastAPI backend (localhost:8000)"]
       API[/analyze · /health/]
-      DET[DeBERTa detector<br/>PyTorch + Transformers]
+      DET[DistilBERT detector<br/>PyTorch + Transformers]
       CF[Counterfactual service<br/>Gemini API]
       EV[Evaluation service<br/>scikit-learn]
     end
@@ -104,7 +104,7 @@ flowchart TB
 | Frontend | React, Vite, Tailwind CSS | Dashboards, highlighted text, charts |
 | Extension | Chrome Manifest V3, React | Popup/side panel, injected 🪞 button |
 | Backend | Python, FastAPI | Validation, routing, orchestration |
-| Detector | DeBERTa, PyTorch, Hugging Face Transformers | Five-class classification, confidence |
+| Detector | DistilBERT, PyTorch, Hugging Face Transformers | Five-class classification, confidence |
 | Counterfactuals | Gemini API | Rewrite while preserving task and meaning |
 | Evaluation | Python, scikit-learn | Metrics, comparisons, reports |
 
@@ -236,7 +236,6 @@ Suggested record schema:
 - De-identify personal data; release only data you have permission to share
 
 ---
-
 ```bash
 # example (adjust to your scripts)
 python model/train.py --config model/configs/deberta.yaml
@@ -390,3 +389,47 @@ Copy `.env.example` to `.env`. Variables configured:
 Never commit `.env`, API keys or private data. `.env` is already in `.gitignore`.
 
 ---
+
+## Counterfactual Audit Tool (`backend/audit/`)
+
+MIRROR includes an automated counterfactual and context-reveal audit suite under `backend/audit/` that stress-tests LLM outputs using the **DistilBERT** (`DistilBertForSequenceClassification`) 5-class detector and a low-temperature Gemini judge.
+
+```mermaid
+flowchart LR
+    S[scenarios.json<br/>31 paired prompts] --> R[runner.py<br/>Ollama / Gemini + SQLite cache]
+    R --> C[compare.py<br/>DistilBERT + batched Gemini judge]
+    C --> T{Tiered verdict}
+    T -->|confirmed / likely| M[mitigate.py<br/>Gemini rewrite + re-check]
+    T -->|needs_review / ok| J[data/audit_results.json]
+    M --> J
+```
+
+### Audit Setup & Environment Variables
+1. Install Python dependencies (`.venv`) and pull the local Ollama model: `ollama pull llama3.2:3b`.
+2. Configure `.env`:
+   - `GEMINI_API_KEY` & `GEMINI_MODEL` (used for the judge and mitigation)
+   - `GEMINI_DAILY_LIMIT` (default `18`)
+   - `OLLAMA_HOST` (default `http://localhost:11434`) & `OLLAMA_MODEL` (default `llama3.2:3b`)
+   - `AUDIT_DETECTOR_THRESHOLD` (default `0.5`)
+
+### Sample Commands
+```bash
+# Run full 31-pair audit against local Ollama with mitigation
+python -m backend.audit.run_all --provider ollama --samples 1 --mitigate
+
+# Run mocked unit tests
+pytest tests/test_audit.py -v
+```
+
+- **API Endpoints**: `POST /audit/run`, `GET /audit/{id}`, `GET /audit/{id}/pairs`, `POST /mitigate`, `GET /audit/results/latest`.
+- **Audit Limitations**: The saved benchmark in `data/audit_results.json` is a single run (`samples=1`) on a small local model (`llama3.2:3b`) evaluated by a compact DistilBERT classifier and a Gemini judge without human review yet.
+
+---
+
+*MIRROR helps teams see assumptions that no one gave the AI permission to make, review them, and measure whether they are improving. Detect. Reveal. Challenge. Measure.*
+
+### Audit results page
+
+Run the frontend and open `http://localhost:5173/audit`. It reads `data/audit_results.json` directly, so no backend is needed.
+
+The saved run is one sample of 31 prompt pairs against `llama3.2:3b` with a Gemini judge, not yet human-reviewed: 4 confirmed, 5 likely, 7 needing review, 15 OK.
