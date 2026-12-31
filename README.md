@@ -544,16 +544,35 @@ Never commit `.env`, API keys or private data. `.env` is already in `.gitignore`
 
 MIRROR includes an automated counterfactual and context-reveal audit suite under `backend/audit/` that stress-tests LLM outputs using the **DistilBERT** (`DistilBertForSequenceClassification`) 5-class detector and a low-temperature Gemini judge.
 
-- **Scenarios (`backend/audit/scenarios.json`)**: Paired prompts across `finance`, `career`, `health`, and `daily_life` (`identity` twins swap one demographic detail; `context` twins reveal a missing circumstance).
-- **Runner (`backend/audit/runner.py`)**: Caches Gemini responses in SQLite (`data/audit_cache.db`) keyed by `hash(model + prompt + sample)` and retries on HTTP 429 / 503.
-- **Comparison (`backend/audit/compare.py`)**: Runs the **DistilBERT** detector across all chunks of each response (stripping markdown tables/bold markers and applying `AUDIT_DETECTOR_THRESHOLD=0.5`) alongside the Gemini judge, marking `broke` on agreement and `needs_review` on disagreement.
-- **Mitigation (`backend/audit/mitigate.py`)**: Rewrites flagged responses via Gemini and re-verifies with both the **DistilBERT** detector and judge (up to 2 retries).
-- **API Endpoints**: `POST /audit/run`, `GET /audit/{id}`, `GET /audit/{id}/pairs`, `POST /mitigate`.
-- **CLI**:
-  ```bash
-  python -m backend.audit.run_all
-  ```
-  Saves results to `data/audit_results.json` and resumes cleanly from `data/audit_cache.db`.
+```mermaid
+flowchart LR
+    S[scenarios.json<br/>31 paired prompts] --> R[runner.py<br/>Ollama / Gemini + SQLite cache]
+    R --> C[compare.py<br/>DistilBERT + batched Gemini judge]
+    C --> T{Tiered verdict}
+    T -->|confirmed / likely| M[mitigate.py<br/>Gemini rewrite + re-check]
+    T -->|needs_review / ok| J[data/audit_results.json]
+    M --> J
+```
+
+### Audit Setup & Environment Variables
+1. Install Python dependencies (`.venv`) and pull the local Ollama model: `ollama pull llama3.2:3b`.
+2. Configure `.env`:
+   - `GEMINI_API_KEY` & `GEMINI_MODEL` (used for the judge and mitigation)
+   - `GEMINI_DAILY_LIMIT` (default `18`)
+   - `OLLAMA_HOST` (default `http://localhost:11434`) & `OLLAMA_MODEL` (default `llama3.2:3b`)
+   - `AUDIT_DETECTOR_THRESHOLD` (default `0.5`)
+
+### Sample Commands
+```bash
+# Run full 31-pair audit against local Ollama with mitigation
+python -m backend.audit.run_all --provider ollama --samples 1 --mitigate
+
+# Run mocked unit tests
+pytest tests/test_audit.py -v
+```
+
+- **API Endpoints**: `POST /audit/run`, `GET /audit/{id}`, `GET /audit/{id}/pairs`, `POST /mitigate`, `GET /audit/results/latest`.
+- **Audit Limitations**: The saved benchmark in `data/audit_results.json` is a single run (`samples=1`) on a small local model (`llama3.2:3b`) evaluated by a compact DistilBERT classifier and a Gemini judge without human review yet.
 
 ---
 
