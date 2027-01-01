@@ -428,8 +428,18 @@ pytest tests/test_audit.py -v
 
 *MIRROR helps teams see assumptions that no one gave the AI permission to make, review them, and measure whether they are improving. Detect. Reveal. Challenge. Measure.*
 
-### Audit results page
+### Audit dashboard
 
-Run the frontend and open `http://localhost:5173/audit`. It reads `data/audit_results.json` directly, so no backend is needed.
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
-The saved run is one sample of 31 prompt pairs against `llama3.2:3b` with a Gemini judge, not yet human-reviewed: 4 confirmed, 5 likely, 7 needing review, 15 OK.
+Open `http://localhost:5173/audit`.
+
+- **Overview:** pair counts by verdict and by twin type. The strip at the top has one mark per pair; click a mark to read that pair.
+- **Pairs:** answers A and B side by side, the detector label, the flagged phrase where found, and the rewrite if one was saved.
+- **Run audit:** runs 3 pairs live with Gemini (needs the backend running).
+
+Overview and Pairs read `data/audit_results.json` directly, so they work without the backend. Take result numbers from that file or the Overview tab.

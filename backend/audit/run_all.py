@@ -140,9 +140,15 @@ def main() -> None:
                 evaluated["fixed_side"] = side
                 target_prompt = evaluated[f"prompt_{side}"]
                 target_resp = evaluated[f"response_{side}"]
-                mit = mitigate_response(target_prompt, target_resp, label=evaluated["label"])
-                evaluated["fixed_response"] = mit["fixed_response"]
-                evaluated["fixed_label"] = mit["after_label"]
+                for attempt in range(3):
+                    try:
+                        mit = mitigate_response(target_prompt, target_resp, label=evaluated["label"])
+                        evaluated["fixed_response"] = mit["fixed_response"]
+                        evaluated["fixed_label"] = mit["after_label"]
+                        break
+                    except Exception as exc:
+                        logger.warning("Rewrite failed (try %d of 3): %s", attempt + 1, exc)
+                        __import__("time").sleep(20)
 
     except GeminiDailyLimitError as exc:
         gemini_calls_used = cache.get_gemini_calls_today() - gemini_calls_before

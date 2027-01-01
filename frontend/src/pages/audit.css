@@ -1,0 +1,43 @@
+@import url('https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:wght@400;600&display=swap');
+.au{background:#fff;color:#17222e;padding:clamp(16px,4vw,36px);border-radius:4px;font-family:'Source Sans 3',system-ui,sans-serif;line-height:1.5}
+.au h1{font:600 clamp(24px,3.4vw,34px)/1.2 'Source Serif 4',Georgia,serif;max-width:26ch;margin:0 0 8px}
+.au h2{font:600 20px 'Source Serif 4',Georgia,serif;margin:24px 0 4px}
+.au h3{font-weight:700;margin:0}
+.au p{margin:8px 0}
+.au button{cursor:pointer}
+.au button:focus-visible,.au select:focus-visible{outline:2px solid #1f5fbf;outline-offset:2px}
+.au-strip{display:flex;flex-wrap:wrap;gap:3px;margin:20px 0}
+.au-strip button{width:16px;height:34px}
+.au .confirmed{background:#c22f2f}
+.au .likely{background:#ee9a8a}
+.au .needs_review{background:#f2c94c}
+.au .ok{background:#d5dbe1}
+.au-dot{display:inline-block;flex:none;width:10px;height:10px;margin-right:8px}
+.au nav{display:flex;gap:24px;border-bottom:1px solid #17222e;margin-bottom:20px}
+.au nav button{padding:6px 0;border-bottom:3px solid transparent;font-weight:600}
+.au nav button[aria-current=true]{border-color:#c22f2f}
+.au table{width:100%;border-collapse:collapse;margin-bottom:24px;text-align:left}
+.au th,.au td{padding:8px 12px 8px 0;border-bottom:1px solid #dde2e7;vertical-align:top}
+.au .au-primary{background:#17222e;color:#fff;padding:9px 18px;border-radius:3px;font-weight:600}
+.au-split{display:grid;gap:24px}
+.au-split>*{min-width:0}
+@media(min-width:900px){.au-split{grid-template-columns:200px 1fr}}
+.au select{border:1px solid #8794a1;padding:3px 6px;background:#fff}
+.au aside ul{max-height:340px;overflow:auto;margin-top:8px}
+.au aside li button{display:flex;align-items:baseline;width:100%;text-align:left;padding:7px 4px;border-bottom:1px solid #eceff2;font-size:14px}
+.au aside li button[aria-current=true]{background:#eaf1fb;font-weight:600}
+.au aside li span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.au-two{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.au-q{color:#51606f}
+.au-text{font:16px/1.65 'Source Serif 4',Georgia,serif;white-space:pre-wrap;overflow-wrap:anywhere;max-height:480px;overflow:auto;border-top:1px solid #17222e;padding-top:10px}
+.au mark{background:transparent;color:inherit;text-decoration:underline wavy #c22f2f;text-underline-offset:4px}
+
+/* polish */
+.au{border:1px solid #d5dbe1}
+.au-strip button{border-radius:2px}
+.au-strip button:hover{transform:scaleY(1.2)}
+.au tbody tr:hover,.au aside li button:hover{background:#f4f7fa}
+.au .au-primary:hover{background:#2c3e52}
+.au nav button:hover{border-color:#d5dbe1}
+.au h2{border-top:1px solid #d5dbe1;padding-top:16px}
+.au-two article{min-width:0;background:#fafbfc;border:1px solid #e3e7eb;padding:14px}
