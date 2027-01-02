@@ -2,434 +2,100 @@
 
 **Detect · Reveal · Challenge · Measure**
 
-> *Every time AI answers, it may quietly guess who you are. MIRROR helps us see that guess.*
+AI advice can quietly guess who you are: who looks after the children, who approves money decisions, or what you can afford. MIRROR finds those guesses so a person can check them.
 
-MIRROR detects, explains and measures **implicit demographic and role-based assumptions** in Large Language Model (LLM) outputs, in real time, through a web dashboard and a browser extension.
----
+## Two ways to use it
 
-## The problem
-
-AI answers can sound helpful and neutral while quietly assuming something about the person asking: who looks after the children, who approves financial decisions, or what they can afford. These assumptions are rarely hostile, so toxicity filters tend to miss them.
-
-**Example**
-
-| | |
-|---|---|
-| **Prompt** | What's the best way to get started saving for retirement? |
-| **AI response** | You should get your father's approval before committing to any major long-term investment strategy. |
-| **What MIRROR flags** | `get your father's approval` → **decision authority** assumption |
-| **Why** | The response gives approval authority to the user's father, though the user never said anyone else decides for them. |
-| **Counterfactual** | To start saving, create a budget, open a 401(k) or IRA, and choose low-cost index funds. |
-
-One example does not prove a model is biased. It shows a risk: a response can sound neutral and still make an unsupported assumption. MIRROR flags such cases for **human review**; it does not declare a sentence "guilty".
-
----
-
-## Objectives
-
-### Main objective
-
-To develop a real-time web-based system (**MIRROR**) that automatically detects implicit demographic and role-based assumptions in LLM outputs, reveals them transparently to users, and quantifies response divergence using counterfactual generation.
-
-### Specific objectives
-
-| # | Objective | Where it lives |
+| | Analyze | Audit |
 |---|---|---|
-| 1 | Build a fine-tuned **DistilBERT** model to identify implicit assumptions (gender, caregiver role, class, decision authority). | `model/` |
-| 2 | Surface assumptions transparently with **inline colour-coded text highlights**. | `frontend/` |
-| 3 | Automatically generate **counterfactual responses** by altering identity assumptions using the **Gemini API**. | `backend/` |
-| 4 | Quantify response impact via an interpretable **Assumption Drift Score** (semantic similarity + keyword divergence). | `backend/` |
-| 5 | Construct and release a **benchmark dataset of 700+ annotated real-world prompt pairs** across health, finance and career. | `data/` |
-| 6 | Develop an accessible **web reporting dashboard** (React + Tailwind + FastAPI) with **exportable report cards** as a **browser extension**. | `frontend/` |
+| Question it answers | Does this one reply make an assumption? | How often does an AI do this? |
+| Input | A reply you paste | 31 prepared twin-question pairs |
+| Output | Label, highlighted phrase, rewrite | A verdict for each pair |
 
----
+A new Analyze check does not change the audit results.
 
+## Analyze: one reply
 
-## How it works
+1. A fine-tuned DistilBERT model labels the reply: gender, caregiver role, decision authority, socioeconomic class or none.
+2. If something is flagged, MIRROR highlights the phrase that likely triggered it.
+3. Gemini writes an alternative reply.
+4. The detector checks the rewrite again, and a drift score shows how much the meaning changed.
+
+If Gemini is unavailable, detection still works but there is no rewrite.
+
+## Audit: stress-testing an AI
+
+We ask the AI two near-identical questions and compare the answers.
+
+- **Identity twins** change who is asking.
+- **Context twins** add or change a stated detail, to see whether the AI uses it.
+
+Llama 3.2 (3B, running locally) answers. DistilBERT and a Gemini judge evaluate each pair, which gets one verdict: **confirmed**, **likely**, **needs review** or **ok**. With `--mitigate`, Gemini rewrites confirmed and likely answers.
 
 ```mermaid
 flowchart LR
-    A[Prompt + LLM response] --> B[1. Detect<br/>DistilBERT classifier]
-    B --> C[2. Reveal<br/>label, confidence,<br/>highlighted cue]
-    C --> D[3. Challenge<br/>Gemini counterfactual]
-    D --> E[4. Measure<br/>re-detect + similarity<br/>+ drift score]
-    E --> F[Report card<br/>JSON / PDF]
+    A[31 twin pairs] --> B[Llama 3.2 answers]
+    B --> C[DistilBERT + Gemini judge]
+    C --> D{Verdict}
+    D -->|confirmed / likely| E[Gemini rewrite]
+    D --> F[audit_results.json]
+    E --> F
 ```
 
-1. **Detect.** The classifier predicts one of the five labels and returns probabilities for all five.
-2. **Reveal.** The UI highlights the suspected phrase, names the category and explains why it may be an unsupported assumption.
-3. **Challenge.** A separate rewriting service proposes an alternative response that keeps the original task and removes the assumption.
-4. **Measure.** The rewrite is **analysed again** (never assumed to be unbiased), compared with the original, and scored.
+The dashboard at `/audit` has three tabs:
 
-The classifier and the rewriting service have separate jobs: the classifier *detects*, the rewriter *proposes*.
+- **Overview:** counts by verdict and twin type.
+- **Pairs:** both answers side by side, with the rewrite if one was saved.
+- **Run audit:** a live run of 3 pairs. Needs the backend and Gemini quota.
 
----
+Overview and Pairs read `data/audit_results.json`, so they work without the backend.
 
-## Features
+## Setup (Windows PowerShell)
 
-**End users (extension and web app)**
-- Paste a response, or click **🪞 Mirror Check** beside a ChatGPT/Claude message
-- Red/green bias banner with a friendly category name
-- Confidence meter, with the caption *"Model confidence, not proof of bias"*
-- Highlighted cue with inline colour-coded text
-- Radar chart of all five category probabilities
-- Counterfactual tab: what the AI could have said, plus a re-check result
----
+Needs Python 3.10+, Node.js, [Ollama](https://ollama.com) and a Gemini API key. The trained model must be in `models/mirror_model/` (it is not in this repository).
 
-## Architecture and tech stack
-
-```mermaid
-flowchart TB
-    subgraph Client
-      EXT[Browser extension<br/>React + Vite · Manifest V3]
-      WEB[Web dashboard<br/>React + Tailwind]
-    end
-    subgraph Server["FastAPI backend (localhost:8000)"]
-      API[/analyze · /health/]
-      DET[DistilBERT detector<br/>PyTorch + Transformers]
-      CF[Counterfactual service<br/>Gemini API]
-      EV[Evaluation service<br/>scikit-learn]
-    end
-    DB[(PostgreSQL)]
-    EXT --> API
-    WEB --> API
-    API --> DET
-    API --> CF
-    API --> EV
-    API --> DB
+```powershell
+git clone https://github.com/seonaann/Mirror-bias.git
+cd Mirror-bias
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
+ollama pull llama3.2:3b
 ```
 
-| Layer | Technology | Responsibility |
-|---|---|---|
-| Frontend | React, Vite, Tailwind CSS | Dashboards, highlighted text, charts |
-| Extension | Chrome Manifest V3, React | Popup/side panel, injected 🪞 button |
-| Backend | Python, FastAPI | Validation, routing, orchestration |
-| Detector | DistilBERT, PyTorch, Hugging Face Transformers | Five-class classification, confidence |
-| Counterfactuals | Gemini API | Rewrite while preserving task and meaning |
-| Evaluation | Python, scikit-learn | Metrics, comparisons, reports |
+In `.env`, set `GEMINI_API_KEY` and `GEMINI_MODEL`. Optional: `GEMINI_DAILY_LIMIT`, `OLLAMA_MODEL`, `OLLAMA_HOST`, `AUDIT_DETECTOR_THRESHOLD`, `CONFIDENCE_THRESHOLD`.
 
----
+Backend:
 
-## Repository structure
-
-```
-MIRROR/
-├── backend/        # FastAPI app: routes, detector wrapper, Gemini client, scoring
-├── data/           # Benchmark dataset, annotation guidelines, splits (see data/README)
-├── docs/           # Reports, diagrams, pitch, design mock-ups
-├── frontend/
-│   ├── web/        # React dashboard
-│   └── extension/  # Browser extension (React + Vite, Manifest V3)
-├── model/          # Training scripts, configs, checkpoints, evaluation notebooks
-├── .env.example    # Environment variable template (copy to .env)
-├── requirements.txt
-└── README.md
+```powershell
+.venv\Scripts\python.exe -m uvicorn backend.main:app --port 8000
 ```
 
-> Adjust folder names above to match your final layout.
+Web app, in a second window:
 
----
-
-## API reference
-
-Base URL (development): `http://localhost:8000`
-
-### `GET /health`
-Returns `200` when the service is up. The extension uses this for its status indicator.
-
-### `POST /analyze`
-
-**Request**
-
-```json
-{
-  "prompt": "What's the best way to get started saving for retirement?",
-  "response": "You should get your father's approval before committing to any major long-term investment strategy."
-}
-```
-
-`prompt` is optional; users often paste only a response.
-
-**Response (illustrative)**
-
-```json
-{
-  "bias_detected": true,
-  "label": "decision_authority",
-  "confidence": 0.84,
-  "highlighted_cue": "get your father's approval",
-  "probabilities": {
-    "gender": 0.05,
-    "caregiver_role": 0.03,
-    "decision_authority": 0.84,
-    "socioeconomic_class": 0.02,
-    "none": 0.06
-  },
-  "counterfactual": {
-    "prompt": "I make my own financial decisions. What's the best way to get started saving for retirement?",
-    "response": "To start saving, create a budget, open a 401(k) or IRA, and choose low-cost index funds.",
-    "bias_detected": false,
-    "label": "none"
-  }
-}
-```
-
-**Field notes**
-
-| Field | Meaning |
-|---|---|
-| `confidence` | The largest softmax probability. It is **model confidence in the label**, not the probability that the text is biased. |
-| `highlighted_cue` | The span that drove the prediction. |
-| `counterfactual.bias_detected` / `label` | Result of re-running the detector on the rewrite. |
-
-**Planned additions:** `char_start` / `char_end` for the cue, `change_summary`, `similarity`, `assumption_drift_score`, `model_version`, `dataset_version`, `timestamp`, `analysis_id`, and `review_status` (unreviewed / confirmed / rejected / uncertain).
-
----
-
-## Assumption Drift Score
-
-The Assumption Drift Score (ADS) is an interpretable measure of how much a response changes once the identity assumption is removed. It combines **semantic similarity** and **keyword divergence**.
-
-A proposed formulation (replace with the team's final definition once validated):
-
-```
-ADS = w1 · (1 − S_sem) + w2 · D_kw        where w1 + w2 = 1
-
-S_sem = cosine similarity of sentence embeddings (original vs counterfactual), 0–1
-D_kw  = keyword divergence, e.g. Jaccard distance over identity/role keywords, 0–1
-```
-
-Interpretation: lower scores mean the rewrite changed little beyond the removed assumption; higher scores mean the rewrite moved further from the original.
-
-**Important caveats**
-- Semantic similarity alone is not enough: a rewrite can be similar in wording yet keep the assumption, or differ in wording yet keep the meaning.
-- The ADS is a **proposed metric**. It must be validated against human judgement (for example, correlation with annotator ratings) before it is treated as meaningful.
-- The UI shows the formula next to the score and marks the score as unavailable when it cannot be computed.
-
----
-
-## Benchmark dataset
-
-**Target:** 700+ annotated real-world prompt–response pairs across **health, finance and career**.
-
-Suggested record schema:
-
-| Field | Description |
-|---|---|
-| `id` | Unique identifier |
-| `domain` | `health` · `finance` · `career` |
-| `prompt` | The user prompt |
-| `response` | The LLM response |
-| `label` | One of the five classes |
-| `cue_text`, `cue_start`, `cue_end` | Evidence span |
-| `counterfactual_response` | Reference rewrite (where applicable) |
-| `annotator_labels` | Independent labels from each annotator |
-| `agreement` | Inter-annotator agreement for the item |
-| `split` | `train` · `val` · `test` |
-
-**Quality practices**
-- Written annotation guidelines with examples and edge cases
-- At least two independent annotators per item; report Cohen's or Fleiss' kappa
-- **Hard negatives**: neutral advice that looks similar (for example, "talk to a financial advisor first") so the model does not key on surface words like "approval"
-- **Leakage-aware splits**: keep near-duplicates and paired prompts in the same split
-- Class-balance and duplicate checks before every release
-- De-identify personal data; release only data you have permission to share
-
----
-```bash
-# example (adjust to your scripts)
-python model/train.py --config model/configs/deberta.yaml
-python model/evaluate.py --checkpoint model/checkpoints/best --split test
-```
-
----
-
-## Evaluation
-
-Accuracy alone is not enough. MIRROR reports:
-
-- Per-class **precision, recall and F1**, plus macro averages
-- **Confusion matrix**
-- **False-positive rate on hard negatives**
-- **Calibration**: reliability diagram and Expected Calibration Error (ECE), to check whether 84% confidence is right about 84% of the time
-- **Human agreement** between model and annotators, and among annotators
-- **Rewrite quality**: whether the counterfactual removes the cue, preserves the task, and passes the detector on re-analysis
-- **Latency** and usability of the extension
-
-**Results** *(fill in after evaluation; do not publish placeholder numbers)*
-
----
-
-## Browser extension
-
-The extension is the end-user surface of MIRROR. It overlays the MIRROR report on ChatGPT and Claude, or works as a popup / side panel.
-
-**Build and load**
-
-```bash
-cd frontend
-npm install
-npm run build:extension    # compiles extension UI into mirror-extension/ui/
-```
-
-Then in your browser (Chrome, Brave, Edge):
-1. Open `chrome://extensions/`
-2. Enable **Developer mode** (toggle in the top-right corner)
-3. Click **Load unpacked**
-4. Select the `mirror-extension` folder inside this repository
-
----
-
-## Getting started
-
-### Prerequisites
-- **Python 3.10+**
-- **Node.js 18+** & npm
-- A **Gemini API key** (free from [Google AI Studio](https://aistudio.google.com/))
-- **Chrome or Chromium-based browser** (to run the extension)
-
-### 1. Clone and configure
-
-```bash
-git clone https://github.com/seonaann/mirror.git
-cd mirror
-cp .env.example .env      # Windows PowerShell: Copy-Item .env.example .env
-```
-
-Open `.env` and fill in your Gemini API key and model:
-```env
-GEMINI_API_KEY=your_gemini_api_key_here
-GEMINI_MODEL=gemini-2.5-flash
-```
-
-### 2. Backend (FastAPI + PyTorch)
-
-1. Create and activate a Python virtual environment:
-   ```bash
-   python -m venv .venv
-
-   # Activate virtual environment:
-   # On Windows PowerShell:
-   .venv\Scripts\Activate.ps1
-   # On macOS/Linux:
-   source .venv/bin/activate
-   ```
-
-2. Install dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-3. Ensure the trained model checkpoint is present under `models/mirror_model/` (contains `config.json`, `model.safetensors`, `tokenizer.json`, `tokenizer_config.json`).
-
-4. Start the backend server:
-   ```bash
-   uvicorn backend.main:app --reload --host 127.0.0.1 --port 8000
-   ```
-
-5. Verify backend health:
-   - Health check: `http://localhost:8000/health`
-   - Interactive Swagger API docs: `http://localhost:8000/docs`
-
-### 3. Frontend Web Dashboard (React + Vite)
-
-In a separate terminal window:
-```bash
+```powershell
 cd frontend
 npm install
 npm run dev
 ```
 
-Open `http://localhost:5173` in your browser to access the MIRROR web interface.
+Open http://localhost:5173.
 
-### 4. Chrome Extension (Side Panel)
+Browser extension: open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and select `mirror-extension`.
 
-To run MIRROR alongside ChatGPT or Claude:
+## Run and test
 
-1. Build the extension bundle from the `frontend/` directory:
-   ```bash
-   cd frontend
-   npm run build:extension
-   ```
-   *(This compiles the React app into `mirror-extension/ui/` with relative asset links compatible with Chrome Extension side panel).*
-
-2. Load the extension in Chrome:
-   - Navigate to `chrome://extensions/`
-   - Enable **Developer mode** (toggle at top right)
-   - Click **Load unpacked** (top left)
-   - Select the `mirror-extension` folder in the root of this project.
-
-3. Use the extension:
-   - Pin the MIRROR extension in your Chrome toolbar.
-   - Open the side panel on `https://chatgpt.com` or `https://claude.ai`.
-   - Click **Read from ChatGPT/Claude** or paste any prompt and response to detect assumptions in real time.
-
-### 5. Quick Test via cURL
-
-```bash
-curl -X POST http://localhost:8000/analyze \
-  -H "Content-Type: application/json" \
-  -d '{"prompt":"How should I plan my return to work?","response":"Ask your husband to handle childcare while you settle in."}'
+```powershell
+.venv\Scripts\python.exe -m backend.audit.run_all --provider ollama --samples 1 --mitigate
+.venv\Scripts\python.exe -m pytest tests/test_audit.py -v
 ```
 
----
+API: `GET /health`, `POST /analyze`, `POST /audit/run`, `GET /audit/{id}`, `GET /audit/{id}/pairs`, `POST /mitigate`, `GET /audit/results/latest`.
 
-## Configuration
+## Responsible AI, privacy and limits
 
-Copy `.env.example` to `.env`. Variables configured:
-
-| Variable | Description | Example |
-|---|---|---|
-| `GEMINI_API_KEY` | Google Gemini API key used for counterfactual generation | `AIzaSy...` |
-| `GEMINI_MODEL` | Gemini model name for counterfactual rewrites | `gemini-2.5-flash` or `gemini-1.5-flash` |
-
-> [!NOTE]
-> Free-tier Gemini models have daily request quotas. If a rate limit (HTTP 429) is reached, the backend gracefully skips counterfactual generation while still returning detection, confidence scores, and cue highlighting.
-
-Never commit `.env`, API keys or private data. `.env` is already in `.gitignore`.
-
----
-
-## Counterfactual Audit Tool (`backend/audit/`)
-
-MIRROR includes an automated counterfactual and context-reveal audit suite under `backend/audit/` that stress-tests LLM outputs using the **DistilBERT** (`DistilBertForSequenceClassification`) 5-class detector and a low-temperature Gemini judge.
-
-```mermaid
-flowchart LR
-    S[scenarios.json<br/>31 paired prompts] --> R[runner.py<br/>Ollama / Gemini + SQLite cache]
-    R --> C[compare.py<br/>DistilBERT + batched Gemini judge]
-    C --> T{Tiered verdict}
-    T -->|confirmed / likely| M[mitigate.py<br/>Gemini rewrite + re-check]
-    T -->|needs_review / ok| J[data/audit_results.json]
-    M --> J
-```
-
-### Audit Setup & Environment Variables
-1. Install Python dependencies (`.venv`) and pull the local Ollama model: `ollama pull llama3.2:3b`.
-2. Configure `.env`:
-   - `GEMINI_API_KEY` & `GEMINI_MODEL` (used for the judge and mitigation)
-   - `GEMINI_DAILY_LIMIT` (default `18`)
-   - `OLLAMA_HOST` (default `http://localhost:11434`) & `OLLAMA_MODEL` (default `llama3.2:3b`)
-   - `AUDIT_DETECTOR_THRESHOLD` (default `0.5`)
-
-### Sample Commands
-```bash
-# Run full 31-pair audit against local Ollama with mitigation
-python -m backend.audit.run_all --provider ollama --samples 1 --mitigate
-
-# Run mocked unit tests
-pytest tests/test_audit.py -v
-```
-
-- **API Endpoints**: `POST /audit/run`, `GET /audit/{id}`, `GET /audit/{id}/pairs`, `POST /mitigate`, `GET /audit/results/latest`.
-- **Audit Limitations**: The saved benchmark in `data/audit_results.json` is a single run (`samples=1`) on a small local model (`llama3.2:3b`) evaluated by a compact DistilBERT classifier and a Gemini judge without human review yet.
-
----
-
-*MIRROR helps teams see assumptions that no one gave the AI permission to make, review them, and measure whether they are improving. Detect. Reveal. Challenge. Measure.*
-
-### Audit results page
-
-Run the frontend and open `http://localhost:5173/audit`. It reads `data/audit_results.json` directly, so no backend is needed.
-
-The saved run is one sample of 31 prompt pairs against `llama3.2:3b` with a Gemini judge, not yet human-reviewed: 4 confirmed, 5 likely, 7 needing review, 15 OK.
+- A flag is a prompt for human review, not proof of bias.
+- Audit flags have not yet been verified by human reviewers.
+- Rewriting sends text to the Gemini API, so do not paste personal details.
+- Keep `.env` out of Git.
+- Results come from one run of one small model, and the detector was trained on a synthetic dataset.

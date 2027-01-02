@@ -1,114 +1,29 @@
+@import url('https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:wght@400;600&display=swap');
 @import "tailwindcss";
-@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=Fraunces:wght@500;600&display=swap');
 
-:root {
-    --navy: #062B49;
-    --ocean: #075985;
-    --cyan: #38D6E8;
-    --turq: #68D6C0;
-    --cream: #F5F1E6;
-    --red: #DC5555;
-    --green: #36A879
-}
-
-html,
-body,
-#root {
-    height: 100%
-}
-
-body {
-    margin: 0;
-    font-family: Nunito, system-ui, sans-serif;
-    color: var(--cream);
-    background: linear-gradient(180deg, #0b4f74 0%, #075985 35%, #062B49 100%) fixed
-}
-
-.scene {
-    background: linear-gradient(180deg, rgba(6, 43, 73, .35), rgba(6, 43, 73, .85)), url('/ocean.jpg') center/cover fixed
-}
-
-.brand {
-    font-family: Fraunces, serif;
-    letter-spacing: .14em
-}
-
-.panel {
-    background: rgba(6, 43, 73, .72);
-    border: 1px solid rgba(245, 241, 230, .14);
-    border-radius: 20px;
-    backdrop-filter: blur(8px)
-}
-
-.field {
-    width: 100%;
-    background: rgba(6, 43, 73, .55);
-    border: 1px solid rgba(245, 241, 230, .18);
-    border-radius: 12px;
-    padding: .8rem 1rem;
-    color: var(--cream)
-}
-
-.field:focus,
-.btn:focus-visible,
-a:focus-visible,
-button:focus-visible {
-    outline: 2px solid var(--cyan);
-    outline-offset: 2px
-}
-
-.btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: .5rem;
-    border-radius: 12px;
-    padding: .8rem 1.4rem;
-    font-weight: 700;
-    background: linear-gradient(135deg, var(--cyan), var(--turq));
-    color: var(--navy);
-    transition: opacity .2s
-}
-
-.btn:disabled {
-    opacity: .4;
-    cursor: not-allowed
-}
-
-.btn-ghost {
-    background: transparent;
-    color: var(--cream);
-    border: 1px solid rgba(245, 241, 230, .25)
-}
-
-.muted {
-    color: rgba(245, 241, 230, .65)
-}
-
-mark.cue {
-    background: rgba(220, 85, 85, .55);
-    color: #fff;
-    border-radius: 4px;
-    padding: 0 .25rem
-}
-
-mark.add {
-    background: rgba(54, 168, 121, .45);
-    color: #fff;
-    border-radius: 4px;
-    padding: 0 .2rem
-}
-
-mark.pii {
-    background: #FFE600;
-    color: var(--navy);
-    font-weight: 600;
-    border-radius: 4px;
-    padding: 0 .2rem
-}
-
+:root{--navy:#17222e;--cyan:#1f5fbf;--cream:#17222e;--red:#c22f2f;--green:#2b7a4b}
+html,body,#root{min-height:100%}
+body{margin:0;font-family:'Source Sans 3',system-ui,sans-serif;color:#17222e;background:#eef1f4}
+.brand{font-family:'Source Serif 4',Georgia,serif;font-weight:600}
+.panel{background:#fff;border:1px solid #d5dbe1;border-radius:4px}
+.field{width:100%;background:#fff;border:1px solid #8794a1;border-radius:3px;padding:.7rem .9rem;color:#17222e}
+.field:focus,.btn:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid #1f5fbf;outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;border-radius:3px;padding:.7rem 1.3rem;font-weight:700;background:#17222e;color:#fff;cursor:pointer}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-ghost{background:#fff;color:#17222e;border:1px solid #8794a1}
+.muted{color:#51606f}
+mark.cue{background:transparent;color:inherit;text-decoration:underline wavy #c22f2f;text-underline-offset:4px}
+mark.add{background:#d6efdf;color:inherit}
+mark.pii{background:#ffe600;color:#17222e;font-weight:600}
+[class~="bg-white/5"],[class~="bg-white/10"]{background:#f1f4f7}
+[class~="border-white/10"]{border-color:#d5dbe1}
+[class~="bg-[#38D6E8]/20"]{background:#e3edfb}
+[class~="text-[#38D6E8]"]{color:#1f5fbf}
+[class~="bg-[#38D6E8]"]{background:#1f5fbf}
+[class~="accent-[#38D6E8]"]{accent-color:#1f5fbf}
+[class~="text-[#F5B041]"]{color:#8a5a00}
 .skel {
-    background: linear-gradient(90deg, rgba(245, 241, 230, .06), rgba(245, 241, 230, .16), rgba(245, 241, 230, .06));
+    background: linear-gradient(90deg, rgba(23, 34, 46, .06), rgba(23, 34, 46, .16), rgba(23, 34, 46, .06));
     background-size: 200% 100%;
     animation: sh 1.6s infinite;
     border-radius: 8px
